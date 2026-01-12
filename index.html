@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dot Grid Background (JS / HTML / CSS)</title>
+  <style>
+    /* ---------- Page / demo layout ---------- */
+    :root{
+      --bg: #f7f7f8;
+      /* --panel: rgb(248, 14, 240);
+      --base-color: red;
+      --active-color: yellow; */
+    }
+    html,body{height:100%;}
+    body{
+      margin:0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: var(--bg);
+      color: #bbb l;;
+      overflow:hidden;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    /* container & content to show it as background */
+    .stage {
+      width:100%;
+      height:100vh;
+      position:relative;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    /* canvas stretches to parent */
+    #dot-canvas {
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      display:block;
+    }
+
+    /* simple foreground panel so you can see text over background */
+    .panel {
+      position:relative;
+      z-index: 4;
+      max-width: 900px;
+      padding:28px;
+      background: linear-gradient(180deg, rgb(255, 255, 255), rgb(243, 7, 176));
+      border-radius:12px;
+      box-shadow: 0 10px 40px rgba(2,6,23,0.6);
+      backdrop-filter: blur(6px);
+      text-align:center;
+    }
+    h1{margin:0 0 8px 0; font-size:26px;}
+    p{margin:0; opacity:0.85;}
+
+    /* small credit */
+    .credits { position: absolute; z-index:5; bottom:12px; left:12px; color:rgba(255,255,255,0.6); font-size:12px; }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <canvas id="dot-canvas"></canvas>
+
+    <div class="panel">
+      <h1>Dot Grid Background</h1>
+      <p>Move mouse fast to push dots — click to create a shock ripple. Pure JS + Canvas.</p>
+    </div>
+
+    <div class="credits">Converted from React/GSAP • Plain JS demo</div>
+  </div>
+
+<script>
+/*
+  Dot Grid Background
+  - Single-file plain JavaScript implementation ported from the React / GSAP version.
+  - Adjustable settings below.
+*/
+
+(() => {
+  // ---------- SETTINGS ----------
+  const SETTINGS = {
+    dotSize: 14,           // dot diameter in px
+    gap: 28,               // gap between dots in px
+    baseColor: '#5227FF',  // color far from pointer
+    activeColor: '#FF8A4D',// color near pointer
+    proximity: 160,        // px within which color blends
+    speedTrigger: 300,     // px/s above which a fast move pushes dots
+    shockRadius: 260,      // click shock radius
+    shockStrength: 12,     // click push multiplier
+    maxPushFromSpeed: 28,  // clamp push magnitude from fast move
+    damping: 0.88,         // per-frame velocity damping (0..1)
+    spring: 0.08,          // spring stiffness pulling offsets back to 0
+    returnEase: 0.15,      // additional ease when returning (not used separately but can tune)
+    pointerTrailSmoothing: 0.2 // low-pass smoothing of pointer to reduce jitter
+  };
+
+  // ---------- helpers ----------
+  function hexToRgb(hex){
+    const m = hex.replace('#','');
+    if (m.length === 3) {
+      return {
+        r: parseInt(m[0]+m[0],16),
+        g: parseInt(m[1]+m[1],16),
+        b: parseInt(m[2]+m[2],16)
+      };
+    }
+    return {
+      r: parseInt(m.substring(0,2),16),
+      g: parseInt(m.substring(2,4),16),
+      b: parseInt(m.substring(4,6),16)
+    };
+  }
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+
+  // ---------- DOM & Canvas ----------
+  const canvas = document.getElementById('dot-canvas');
+  const ctx = canvas.getContext('2d');
+  const stage = document.getElementById('stage');
+
+  let DPR = Math.max(1, window.devicePixelRatio || 1);
+
+  // dot grid storage
+  let dots = [];
+  let cols = 0, rows = 0;
+  let cell = SETTINGS.dotSize + SETTINGS.gap;
+  let gridWidth = 0, gridHeight = 0;
+  let offsetX = 0, offsetY = 0;
+
+  // pointer state (track smoothed pointer for position and compute velocity)
+  const pointer = {
+    x: 0, y: 0,
+    lastX: 0, lastY: 0,
+    vx: 0, vy: 0,
+    smoothedX: 0, smoothedY: 0,
+    lastTime: performance.now()
+  };
+
+  const baseRgb = hexToRgb(SETTINGS.baseColor);
+  const activeRgb = hexToRgb(SETTINGS.activeColor);
+  const proxSq = SETTINGS.proximity * SETTINGS.proximity;
+
+  // ---------- build grid ----------
+  function buildGrid(){
+    const rect = stage.getBoundingClientRect();
+    const width = Math.max(100, Math.floor(rect.width));
+    const height = Math.max(100, Math.floor(rect.height));
+    DPR = Math.max(1, window.devicePixelRatio || 1);
+
+    canvas.width = Math.floor(width * DPR);
+    canvas.height = Math.floor(height * DPR);
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+    ctx.setTransform(DPR,0,0,DPR,0,0); // coordinate system in CSS pixels
+
+    cell = SETTINGS.dotSize + SETTINGS.gap;
+    cols = Math.floor((width + SETTINGS.gap) / cell);
+    rows = Math.floor((height + SETTINGS.gap) / cell);
+    gridWidth = cell * cols - SETTINGS.gap;
+    gridHeight = cell * rows - SETTINGS.gap;
+
+    offsetX = (width - gridWidth) * 0.5 + SETTINGS.dotSize * 0.5;
+    offsetY = (height - gridHeight) * 0.5 + SETTINGS.dotSize * 0.5;
+
+    // recreate dots
+    dots = [];
+    for (let j = 0; j < rows; j++){
+      for (let i = 0; i < cols; i++){
+        const cx = offsetX + i * cell;
+        const cy = offsetY + j * cell;
+        dots.push({
+          cx, cy,
+          ox: 0, oy: 0,   // current offset from center
+          vx: 0, vy: 0,   // offset velocities
+        });
+      }
+    }
+  }
+
+  // ---------- interaction: pointer move & click ----------
+  function onPointerMove(e){
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const now = performance.now();
+    const dt = Math.max(1, now - pointer.lastTime);
+
+    // instantaneous velocity in px/sec
+    const vx = (x - pointer.lastX) / (dt / 1000);
+    const vy = (y - pointer.lastY) / (dt / 1000);
+    pointer.vx = vx;
+    pointer.vy = vy;
+
+    // update raw pointer
+    pointer.lastX = x;
+    pointer.lastY = y;
+    pointer.lastTime = now;
+
+    // smoothed pointer (to avoid jitter)
+    pointer.smoothedX += (x - pointer.smoothedX) * SETTINGS.pointerTrailSmoothing;
+    pointer.smoothedY += (y - pointer.smoothedY) * SETTINGS.pointerTrailSmoothing;
+    pointer.x = x;
+    pointer.y = y;
+
+    // if speed above threshold, push nearby dots
+    const speed = Math.hypot(vx, vy);
+    if (speed > SETTINGS.speedTrigger) {
+      const maxPush = SETTINGS.maxPushFromSpeed;
+      const pushScale = clamp((speed - SETTINGS.speedTrigger) / (settingsOr(1000) - SETTINGS.speedTrigger), 0, 1);
+      const strengthFromSpeed = Math.min(maxPush, speed * 0.02);
+
+      // push all dots within proximity
+      const px = pointer.smoothedX, py = pointer.smoothedY;
+      const prox = SETTINGS.proximity;
+      for (let d of dots){
+        const dx = d.cx - px, dy = d.cy - py;
+        const dsq = dx*dx + dy*dy;
+        if (dsq > prox*prox) continue;
+        const dist = Math.sqrt(dsq) || 0.0001;
+        const falloff = 1 - dist / prox; // 1 to 0
+        // push direction away from pointer with a bit of pointer velocity
+        const pushX = (dx / dist) * (strengthFromSpeed * falloff) + pointer.vx * 0.005;
+        const pushY = (dy / dist) * (strengthFromSpeed * falloff) + pointer.vy * 0.005;
+        d.vx += pushX;
+        d.vy += pushY;
+      }
+    }
+  }
+
+  // click shock ripple
+  function onClick(e){
+    const rect = canvas.getBoundingClientRect();
+    const cx = e.clientX - rect.left;
+    const cy = e.clientY - rect.top;
+    const radius = SETTINGS.shockRadius;
+    for (let d of dots){
+      const dx = d.cx - cx, dy = d.cy - cy;
+      const dist = Math.hypot(dx, dy);
+      if (dist > radius) continue;
+      const falloff = 1 - dist / radius;
+      const pushX = (dx / (dist || 1)) * SETTINGS.shockStrength * falloff;
+      const pushY = (dy / (dist || 1)) * SETTINGS.shockStrength * falloff;
+      d.vx += pushX;
+      d.vy += pushY;
+    }
+  }
+
+  // utility: fallback for missing settings reference in onPointerMove
+  function settingsOr(def){ return def; }
+
+  // ---------- animation loop ----------
+  let raf = null;
+  function animate(){
+    const rect = canvas.getBoundingClientRect();
+    ctx.clearRect(0,0,rect.width, rect.height);
+
+    // draw each dot: update physics then render
+    for (let d of dots){
+      // spring force toward 0 on offsets
+      const fx = -d.ox * SETTINGS.spring;
+      const fy = -d.oy * SETTINGS.spring;
+
+      // integrate velocity
+      d.vx += fx;
+      d.vy += fy;
+
+      // apply damping
+      d.vx *= SETTINGS.damping;
+      d.vy *= SETTINGS.damping;
+
+      // apply velocities to offsets
+      d.ox += d.vx;
+      d.oy += d.vy;
+
+      // color blending based on distance to smoothed pointer
+      const dx = d.cx - pointer.smoothedX;
+      const dy = d.cy - pointer.smoothedY;
+      const dsq = dx*dx + dy*dy;
+      let style;
+      if (dsq <= proxSq){
+        const dist = Math.sqrt(dsq);
+        const t = 1 - dist / SETTINGS.proximity; // 0..1
+        // linear blend
+        const r = Math.round(baseRgb.r + (activeRgb.r - baseRgb.r) * t);
+        const g = Math.round(baseRgb.g + (activeRgb.g - baseRgb.g) * t);
+        const b = Math.round(baseRgb.b + (activeRgb.b - baseRgb.b) * t);
+        // alpha slightly influenced by t
+        const a = 0.95 * (0.5 + 0.5 * t);
+        style = `rgba(${r},${g},${b},${a})`;
+      } else {
+        style = `rgba(${baseRgb.r},${baseRgb.g},${baseRgb.b}, 0.55)`;
+      }
+
+      // draw circle at cx + ox, cy + oy
+      const drawX = d.cx + d.ox;
+      const drawY = d.cy + d.oy;
+      const r = SETTINGS.dotSize * 0.5;
+
+      ctx.beginPath();
+      ctx.arc(drawX, drawY, r, 0, Math.PI * 2);
+      ctx.fillStyle = style;
+      ctx.fill();
+    }
+
+    raf = requestAnimationFrame(animate);
+  }
+
+  // ---------- events & resize ----------
+  function handleResize(){
+    buildGrid();
+  }
+
+  // attach events
+  window.addEventListener('mousemove', onPointerMove, { passive: true });
+  window.addEventListener('click', onClick, { passive: true });
+  window.addEventListener('resize', handleResize);
+
+  // init
+  pointer.smoothedX = window.innerWidth * 0.5;
+  pointer.smoothedY = window.innerHeight * 0.5;
+  buildGrid();
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(animate);
+
+  // optional: gentle autoplay 'sweep' to show movement on idle (comment out if undesired)
+  // tiny idle motion uses simple sin to nudge dots; safe and subtle
+  let idleT = 0;
+  
+  idleTick();
+
+  // expose settings for quick dev console tuning (optional)
+ 
+
+})();
+</script>
+</body>
+</html>
+index.html
+Displaying index.html.

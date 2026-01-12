@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="intern.css">
+    
+</head>
+<body>
+<script src="demo.js"></script>
+    
+<!-- NavBar -->
+
+<nav>
+    <div class="logo">
+      <img src="Images/Screenshot 2025-11-27 124203.png" alt="">
+    </div>
+
+    <div class="menu-btn" onclick="toggleMenu(1)">☰</div>
+
+    <ul id="menu">
+        <li><a href="demo.html">Home</a></li>
+        <li><a href="#">About Us</a></li>
+        <li><a href="#">Expertise</a></li>
+        <li><a href="#">Services</a></li>
+
+        <li class="dropdown" onclick="Dropdown(1)">
+            <a href="#">Our Work</a>
+            <div id="dropdown-menu">
+                <a href="mou.html">MOU Sign Up</a>
+                <a href="#">Pre-Placement Talk</a>
+                <a href="#">Technical Awareness Sessions</a>
+                <a href="#">Guest Lectures</a>
+                <a href="#">Internship Programs</a>
+                <a href="#">Placement Opportunities</a>
+                <a href="#">Soft Skills Training</a>
+                <a href="workshop.html">Workshop</a>
+            </div>
+        </li>
+
+        <li><a href="#">Careers</a></li>
+        <li><a href="#">Contact Us</a></li>
+    </ul>
+</nav>
+<!-- Navbar section end -->
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const elements = document.querySelectorAll(".animate-text");
+
+  elements.forEach(el => {
+    const text = el.textContent.trim();
+    el.textContent = ""; // clear
+
+    [...text].forEach((char, i) => {
+      const span = document.createElement("span");
+      span.textContent = char === " " ? "\u00A0" : char;
+      span.style.animationDelay = `${i * 10}ms`;
+      el.appendChild(span);
+    });
+  });
+});
+</script>
+
+<div class="Mou-Title">
+  <img src="Images/Hashtag.png" alt="">
+  <h1>Internship Programs</h1>
+</div>
+
+<div id="content-intern">
+    <div class="in">
+        <div class="note-wrapper">
+          <div class="pin"><img src="Images/pin.png" alt=""></div>
+          <div class="note">
+            <div class="note-content">
+              <div class="x"><img class="inner-img"  src="Images/app-inn.png" alt=""></div>
+              <h2 class="inner-tex">Sri Krishna <br>  Arts & Science Collages</h2>
+            </div>
+          </div>
+        </div>
+       <div class="note-details">
+          <p class="animate-text">A shepherd boy got bored while watching over the village sheep grazing on the hillside. To entertain himself, he sang out, “Wolf! Wolf! The wolf is chasing the sheep!” When the villagers heard the cry, they ran up the hill to drive the beast away. But when they arrived, they saw no wolf. The boy just laughed at their angry faces.</p>
+       </div>
+    </div>
+    <div class="in">
+        
+       <div class="note-details">
+          <p class="animate-text">A shepherd boy got bored while watching over the village sheep grazing on the hillside. To entertain himself, he sang out, “Wolf! Wolf! The wolf is chasing the sheep!” When the villagers heard the cry, they ran up the hill to drive the beast away. But when they arrived, they saw no wolf. The boy just laughed at their angry faces.</p>
+       </div>
+       <div class="note-wrapper">
+          <div class="pin"><img src="Images/pin.png" alt=""></div>
+          <div class="note">
+            <div class="note-content">
+              <div class="x"><img class="inner-img"  src="Images/app-inn.png" alt=""></div>
+              <h2 class="inner-tex">Sri Krishna <br> Arts & science collages</h2>
+            </div>
+          </div>
+        </div>
+    </div>
+    <div class="in">
+        <div class="note-wrapper">
+          <div class="pin"><img src="Images/pin.png" alt=""></div>
+          <div class="note">
+            <div class="note-content">
+              <div class="x"><img class="inner-img"  src="Images/app-inn.png" alt=""></div>
+              <h2 class="inner-tex">Sri Krishna <br>  Arts & Science Collages</h2>
+            </div>
+          </div>
+        </div>
+       <div class="note-details">
+          <p class="animate-text">A shepherd boy got bored while watching over the village sheep grazing on the hillside. To entertain himself, he sang out, “Wolf! Wolf! The wolf is chasing the sheep!” When the villagers heard the cry, they ran up the hill to drive the beast away. But when they arrived, they saw no wolf. The boy just laughed at their angry faces.</p>
+       </div>
+    </div>
+    <div class="in">
+        
+       <div class="note-details">
+          <p class="animate-text">A shepherd boy got bored while watching over the village sheep grazing on the hillside. To entertain himself, he sang out, “Wolf! Wolf! The wolf is chasing the sheep!” When the villagers heard the cry, they ran up the hill to drive the beast away. But when they arrived, they saw no wolf. The boy just laughed at their angry faces.</p>
+       </div>
+       <div class="note-wrapper">
+          <div class="pin"><img src="Images/pin.png" alt=""></div>
+          <div class="note">
+            <div class="note-content">
+              <div class="x"><img class="inner-img"  src="Images/app-inn.png" alt=""></div>
+              <h2 class="inner-tex">Sri Krishna <br> Arts & science collages</h2>
+            </div>
+          </div>
+        </div>
+    </div>
+</div>
+<!-- contact section -->
+<contact>
+  <!-- Useful Links -->
+    <div class="col links">
+      <h4>Useful Links</h4>
+      <ul>
+        <li><a href="#">Home</a></li>
+        <li><a href="#">About Us</a></li>
+        <li><a href="#">Expertise</a></li>
+        <li><a href="#">Services</a></li>
+        <li><a href="#">Our Work</a></li>
+        <li><a href="#">Careers</a></li>
+        <li><a href="#">Contact Us</a></li>
+      </ul>
+    </div>
+
+    <!-- Our Services -->
+    <div class="col services">
+      <h4>Our Services</h4>
+      <ul>
+        <li><a href="#">Internship Programs</a></li>
+        <li><a href="#">TPlacement Opportunities</a></li>
+        <li><a href="#">Soft Skills Training</a></li>
+        <li><a href="#">Workshop</a></li>
+        <li><a href="#">MOU sign up</a></li>
+        <li><a href="#">Pre-Placement Talk</a></li>
+        <li><a href="#">Technical Awareness Sessions</a></li>
+        <li><a href="#">Guest Lectures</a></li>
+      </ul>
+    </div>
+
+    <!-- Important Link -->
+    <div class="col important">
+      <h4>Important Link</h4>
+      <ul>
+        <li><a href="#">Income Tax Dept.</a></li>
+        <li><a href="#">Central Board of Excise &amp; Customs</a></li>
+        <li><a href="#">Ministry of Corporate Affairs</a></li>
+        <li><a href="#">Employees Provident Fund</a></li>
+      </ul>
+    </div>
+
+    <!-- Contact Link -->
+    <div class="col contact">
+      <h4>Contact Us</h4>
+      <ul>
+        <li><a href="#">Development Center.</a></li>
+        <li><a href="#">#1A7, LVA Towers, 1st Floor, <br> Mettupalayam Road, G.N. Mills,<br> Coimbatore - 641029.Tamil Nadu, India</a></li>
+        <li><a href="#"><i class="fa-solid fa-phone"></i> +91 77084 63081</a></li>
+        <li><a href="#"><i class="fa-solid fa-envelope"></i> info@aitechindia.com</a></li>
+      </ul>
+    </div>
+
+</contact>
+<footer>
+  <ul class="social-media">
+    <li><i class="fa-brands fa-square-linkedin"></i></li>
+    <li><i class="fa-brands fa-twitter"></i></li>
+    <li><i class="fa-brands fa-instagram"></i></li>
+    <li><i class="fa-brands fa-facebook"></i></li>
+  </ul>
+  <p>Copyright @ 2023 App Innovation Technologies (P) Ltd. All Rights Reserved.</p>
+</footer>
+</body>
+</html>
+
+</body>
+</html>
